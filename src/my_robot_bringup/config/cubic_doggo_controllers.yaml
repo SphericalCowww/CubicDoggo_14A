@@ -1,10 +1,10 @@
 # This config file is used by ros2_control
-controller_manager:
+/cubic_doggo/controller_manager:
   ros__parameters:
     update_rate: 100  # Hz
 
     # Replace the 4 individual ones with this:
-    /cubic_doggo/all_legs_controller:
+    all_legs_controller:
       type: joint_trajectory_controller/JointTrajectoryController
 
     joint_state_broadcaster:
