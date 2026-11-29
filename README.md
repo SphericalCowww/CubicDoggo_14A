@@ -1,6 +1,6 @@
 # CubicDoggo 14A: Homemade 12-DOF 4-Legged Robot Recipe with 6-DOF Arm
 
-Cubic Doggo 14A Googboi is a homemade 12-DOF quadruped carrying an SO-101 follower arm on its back. All 18 joints are driven by ST3215 smart servos. This untethered robot dog is remotely controlled using a joystick controller and an SO-101 leader arm. The entire control system is built on ROS 2 Jazzy, and all components are either 3D-printed or commercially available, with no custom PCBs required. FreeCAD models are provided in 
+Cubic Doggo 14A Googboi is a homemade 12-DOF quadruped carrying an SO-101 follower arm on its back, built on a 600-800 EUR budget (especially if you already have Raspberry Pis). All 18 joints are driven by ST3215 smart servos. This untethered robot dog "walks" on batteries and is remotely controlled using a joystick controller and an SO-101 leader arm. The entire control system is built on ROS 2 Jazzy, and all components are either 3D-printed or off-the-shelf commercially available, with no custom PCBs required. FreeCAD models are provided in [Printables](https://www.printables.com/model/1935362-cubic-doggo-14a-googboi). 
 
 <img src="https://github.com/SphericalCowww/CubicDoggo_14A/blob/main/fig_Googboi0.png" height="400"> 
 
