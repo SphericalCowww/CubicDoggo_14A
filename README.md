@@ -18,7 +18,7 @@ The 3D printer model Creality K1C is used with the OrcaSlicer, but as long as it
 | driver board | <a href="https://eckstein-shop.de/WaveShare-Serial-Bus-Servo-Driver-Board-for-ST-SC-Serial-Bus-Servos-EN">servo driver</a> | 4 | Ccontrol and power the servos in daisy chain |
 | onboard computer | Raspberry Pi 5 | 1 | For running just IK, 4 GB RAM is sufficient; Pi 4 could be good enough as long as ROS2 Jazzy can be installed | 
 | controller computer | Raspberry Pi 4 | 1 | For running the SO-101 controller, a 1GB Ram with swaps is sufficient | 
-| DC-DC step-down converter | Hailege <a href="https://www.amazon.de/Hailege-Module-Step-Down-Supply-Converter/dp/B07XFMMY1F">24V/12V to 5V/5A</a> | 1 | USB Port port to Raspberry Pi,  DC 5.5mm x 2.5mm Male to battery | 
+| DC-DC step-down converter | Hailege <a href="https://www.amazon.de/Hailege-Module-Step-Down-Supply-Converter/dp/B07XFMMY1F">24V/12V to 5V/5A</a> | 1 | USB Port port to Raspberry Pi,  DC 5.5mm x 2.5mm Male to battery. | 
 | battery | ZYGY <a href="https://www.amazon.de/dp/B0BB6RMM5Q">11.1V 2000mAh</a> | 2 | They already include protection. Need Charger. Need adapters for: T-plug => XT60 Male => DC 5.5mm x 2.5mm Male. Also recommend [toggle switches](https://www.amazon.de/-/en/gp/product/B0CX8TRQ35) to be soldered on the T-plugs  | 
 | power bank | INIU <a href="https://www.amazon.de/dp/B0DCYR5VNR?ref=ppx_yo2ov_dt_b_fed_asin_title">5V 45W</a> | 1 | Like any 5V power bank with > 30W would be sufficient | 
 | capacitor | 1000uF | 3 | rating 25V or higher | 
@@ -31,11 +31,10 @@ Other than the M3 screws (12mm, 16mm, 30mm), one specific requirement is the M2 
 ### Power system
 
   * **Soldering requirement:** T-plugs are soldered to the bottom of the screw terminal of the driver boards.
-  * **Soldering recommendation:** Add a toggle switch to each of the T-plugs between the driver board and the battery because the boards don't have power switches. Look for 12V, 20A-rated toggle switches.
+  * **Soldering recommendation:** Add a toggle switch to each of the T-plugs between the driver board and the battery because the boards don't have power switches. Look for 12V, 20A-rated toggle switches. The DC-DC converter would also benefit from soldering directly to a T-plug to be connected to the battery
   * Power the servo driver board with the screw terminal to handle ~16 amp current draw. Insert a 1000uF capacitor between the rail and ground with the correct polarity (shown in the right photo)
-  * Also, in the right photo, the table is covered by a fire blanket in case of electrical shortages/high current during the testing stage
   * The ground between the 3 driver boards should be shared when they are all connected to the Raspberry Pi via USB
-  * Power the Raspberry Pi via a ~12V-to-5V DC-DC converter. Don't forget to put Kapton tape to insulate the two boards
+  * Power the Raspberry Pi via a ~12V-to-5V DC-DC converter. Note that for the Hailege DC-DC step-down converter board, a good USB-A to USB-C cable is required to achieve stable voltage to boot the Raspberry Pi 5. Also, don't forget to put Kapton tape to insulate the two boards
   * A 5V power supply is sufficient to power the Raspberry Pi 4 and the SO-101 leader. Remember to get a USB-barrel converter for the SO-101 leader
   * For the remote control, the data roaming in the left figure is technically to the Raspberry Pi's
 
@@ -527,6 +526,8 @@ To run the full robot, power on the driver boards and do:
     chmod +x start_robot.sh
     vim robot_startup.service
     # update the user name, paths, and mount name
+    # update the driver board serial number, for example,
+    ## ros2 launch so101_bringup so101_real_moveit_2devices.launch.py teleop:=true port:=/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B8E112477-if00 follower_id:=my_follower use_rviz:=false
     sudo cp robot_startup.service /etc/systemd/system/robot_startup.service
     sudo chmod 644 /etc/systemd/system/robot_startup.service
     sudo systemctl enable robot_startup.service                                # now will start at reboot
