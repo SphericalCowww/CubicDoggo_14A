@@ -1,7 +1,12 @@
 # CubicDoggo 14A: Homemade 12-DOF 4-Legged Robot Recipe with 6-DOF Arm
-Cubic Doggo 14A Googboi is based on [Cubic Doggo 07B Wouf](https://github.com/SphericalCowww/CubicDoggo_14A), incorporating an [SO-101 arm](https://huggingface.co/docs/lerobot/en/so101). The robot is the simplest Cubic Doggo built for the [Tag of Flag](https://github.com/SphericalCowww/tag_of_flag) game.
 
-Untethered remote control
+Cubic Doggo 14A Googboi is a homemade 12-DOF quadruped carrying an SO-101 follower arm on its back. All 18 joints are driven by ST3215 smart servos. This untethered robot dog is remotely controlled using a joystick controller and an SO-101 leader arm. The entire control system is built on ROS 2 Jazzy, and all components are either 3D-printed or commercially available, with no custom PCBs required. FreeCAD models are provided in 
+
+<img src="https://github.com/SphericalCowww/CubicDoggo_14A/blob/main/fig_Googboi0.png" height="400"> 
+
+CD-14A Googboi is based on [Cubic Doggo 07B Wouf](https://github.com/SphericalCowww/CubicDoggo_14A), incorporating an [SO-101 arm](https://huggingface.co/docs/lerobot/en/so101). The robot is the simplest Cubic Doggo built for the [Tag of Flag](https://github.com/SphericalCowww/tag_of_flag) game.
+
+<img src="https://github.com/SphericalCowww/CubicDoggo_14A/blob/main/fig_Googboi0.webp" height="300"> <img src="https://github.com/SphericalCowww/CubicDoggo_14A/blob/main/fig_Googboi00.webp" height="300"> 
 
 ## Ingredients
 
@@ -491,6 +496,8 @@ For the lifecycle that controls 1 leg:
 
 ## Running the full robot
 
+<img src="https://github.com/SphericalCowww/CubicDoggo_07B/blob/main/fig_Googboi1.png" height="300"> <img src="https://github.com/SphericalCowww/CubicDoggo_07B/blob/main/fig_Googboi2.png" height="300"> <img src="https://github.com/SphericalCowww/CubicDoggo_07B/blob/main/fig_Googboi3.png" height="300"> <img src="https://github.com/SphericalCowww/CubicDoggo_07B/blob/main/fig_Googboi4.png" height="300"> <img src="https://github.com/SphericalCowww/CubicDoggo_07B/blob/main/fig_Googboi5.png" height="300"> 
+
 To check the rViz of the robot:
 
     cd CubicDoggo_14A/
@@ -520,7 +527,7 @@ To run the full robot, power on the driver boards and do:
     ros2 service call /leg_walk_toggle std_srvs/srv/SetBool "{data: true}"
     ros2 service call /leg_walk_toggle std_srvs/srv/SetBool "{data: false}"
 
-### Launching at the boot
+### Launching at boot
 
     cd CubicDoggo_14A/
     chmod +x start_robot.sh
@@ -537,6 +544,12 @@ To run the full robot, power on the driver boards and do:
     # sudo systemctl disable robot_startup.service                             # disable at reboot
     # journalctl -u robot_startup.service -n 100 > start_robot_output.txt      # to check the output
     # journalctl -u robot_startup.service -f                                   # to follow the log live
+
+<img src="https://github.com/SphericalCowww/CubicDoggo_14A/blob/main/fig_Googboi00.png" height="400"> 
+
+## Next directions
+
+- <a href="https://github.com/SphericalCowww/CubicDoggo_14B">Cubic Doggo 14B Googboi</a>: unifying the control of the arm and leg to prepare for future closed-loop reinforcement learning.
 
 ## References:
 
