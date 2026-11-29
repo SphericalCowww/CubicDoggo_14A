@@ -1,6 +1,7 @@
 #!/bin/bash
 source /opt/ros/jazzy/setup.bash
-source /home/cubicgoogboi/Documents/CubicDoggo_14A/install/setup.bash
+source $HOME/Documents/CubicDoggo_14A/install/setup.bash
+source $HOME/Documents/so101_ros2/install/setup.bash
 export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 export QT_QPA_PLATFORM=xcb
 
