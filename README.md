@@ -496,7 +496,7 @@ For the lifecycle that controls 1 leg:
 
 ## Running the full robot
 
-<img src="https://github.com/SphericalCowww/CubicDoggo_07B/blob/main/fig_Googboi1.png" height="300"> <img src="https://github.com/SphericalCowww/CubicDoggo_07B/blob/main/fig_Googboi2.png" height="300"> <img src="https://github.com/SphericalCowww/CubicDoggo_07B/blob/main/fig_Googboi3.png" height="300"> <img src="https://github.com/SphericalCowww/CubicDoggo_07B/blob/main/fig_Googboi4.png" height="300"> <img src="https://github.com/SphericalCowww/CubicDoggo_07B/blob/main/fig_Googboi5.png" height="300"> 
+<img src="https://github.com/SphericalCowww/CubicDoggo_14A/blob/main/fig_Googboi1.png" height="300"> <img src="https://github.com/SphericalCowww/CubicDoggo_14A/blob/main/fig_Googboi2.png" height="300"> <img src="https://github.com/SphericalCowww/CubicDoggo_14A/blob/main/fig_Googboi3.png" height="300"> <img src="https://github.com/SphericalCowww/CubicDoggo_14A/blob/main/fig_Googboi4.png" height="300"> <img src="https://github.com/SphericalCowww/CubicDoggo_14A/blob/main/fig_Googboi5.png" height="300"> 
 
 To check the rViz of the robot:
 
