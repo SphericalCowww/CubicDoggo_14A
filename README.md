@@ -549,7 +549,10 @@ To run the full robot, power on the driver boards and do:
 
 ## Next directions
 
-- <a href="https://github.com/SphericalCowww/CubicDoggo_14B">Cubic Doggo 14B Googboi</a>: unifying the control of the arm and leg to prepare for future closed-loop reinforcement learning.
+- <a href="https://github.com/SphericalCowww/CubicDoggo_14L">Cubic Doggo 14L Goog Stickbringer</a>: optimizing the PLA component for Tag of Flag with CAD modification on the SO-101 arm
+- <a href="https://github.com/SphericalCowww/CubicDoggo_14B">Cubic Doggo 14B Googboi Zoomie Mobility</a>: incorporating IMU for gait balancing
+- <a href="https://github.com/SphericalCowww/CubicDoggo_14JG">Cubic Doggo 14JG Googhound</a>: upgrade the SO-101 arm to use 7-DOF.
+- <a href="https://github.com/SphericalCowww/CubicDoggo_14J">Cubic Doggo 14J ReGoogboi</a>: unifying the control of the arm and leg to prepare for future closed-loop reinforcement learning.
 
 ## References:
 
