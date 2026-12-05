@@ -59,8 +59,10 @@ private:
             auto feet_msg = custom_feet_array();
             double raw_x = msg->axes[3];  
             double raw_y = msg->axes[4];
+            double raw_z = msg->axes[0];
             feet_msg.x = (std::abs(raw_x) > deadzone) ? raw_x : 0.0;
             feet_msg.y = (std::abs(raw_y) > deadzone) ? raw_y : 0.0;
+            feet_msg.z = (std::abs(raw_z) > deadzone) ? raw_z : 0.0;
             feet_pub_->publish(feet_msg);
         }
 

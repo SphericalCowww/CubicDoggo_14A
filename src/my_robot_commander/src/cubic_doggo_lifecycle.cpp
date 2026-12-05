@@ -39,8 +39,13 @@ using custom_pose_array = my_robot_interface::msg::CubicDoggoLegPoseTarget;
 using custom_feet_array = my_robot_interface::msg::CubicDoggoLegFeetTarget;
 using ros_bool          = example_interfaces::msg::Bool;
 
-const double DEFAULT_VEL_SCALE = 0.5;
-const double DEFAULT_ACC_SCALE = 0.2;
+const double DEFAULT_VEL_SCALE = 0.3;
+const double DEFAULT_ACC_SCALE = 0.05;
+static constexpr std::size_t legN_ = 4;
+static constexpr std::size_t jointNperLeg_ = 3;
+const std::array<std::string, legN_> planning_group_  {"leg_FL", "leg_FR", "leg_BL", "leg_BR"};
+const std::array<std::string, legN_> endEffector_link_{"calfSphere_FL", "calfSphere_FR",
+                                                       "calfSphere_BL", "calfSphere_BR"};
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 class CubicDoggoLifecycleManager : public rclcpp_lifecycle::LifecycleNode {
 public:
@@ -70,7 +75,7 @@ public:
             return CallbackReturn::FAILURE;
         }
 
-        for (std::size_t legIdx = 0; legIdx < legN; legIdx++) {
+        for (std::size_t legIdx = 0; legIdx < legN_; legIdx++) {
             leg_interface_[legIdx] = std::make_shared<MoveGroupInterface>(moveit_node_, planning_group_[legIdx]);
             if (!leg_interface_[legIdx]->startStateMonitor(2.0)) {
                 RCLCPP_ERROR(get_logger(), "CubicDoggoLifecycleManager:on_configure(): "
@@ -86,7 +91,7 @@ public:
                          all_legs_planning_group_.c_str());
             return CallbackReturn::FAILURE;
         }
-        for (std::size_t legIdx = 0; legIdx < legN; legIdx++) {
+        for (std::size_t legIdx = 0; legIdx < legN_; legIdx++) {
             leg_interface_[legIdx]->setEndEffectorLink(endEffector_link_[legIdx]);
             leg_interface_[legIdx]->setGoalPositionTolerance(0.01);
             leg_interface_[legIdx]->setGoalOrientationTolerance(0.1);
@@ -110,7 +115,7 @@ public:
             rclcpp::ServicesQoS(), 
             callback_group_);
 
-        for (std::size_t legIdx = 0; legIdx < legN; ++legIdx) {
+        for (std::size_t legIdx = 0; legIdx < legN_; ++legIdx) {
             loadCurrentRobotState_(legIdx);
             RCLCPP_INFO(get_logger(), "CubicDoggoLifecycleManager:on_configure(): "
                                       "current end effector (x, y, z) = (%lf, %lf, %lf)",
@@ -161,7 +166,7 @@ public:
             walking_thread_.join();
         }
 
-        for (std::size_t legIdx = 0; legIdx < legN; legIdx++) {
+        for (std::size_t legIdx = 0; legIdx < legN_; legIdx++) {
             leg_interface_[legIdx]->stop();
         }
         all_legs_interface_->stop();
@@ -174,7 +179,7 @@ public:
         RCLCPP_INFO(get_logger(), "CubicDoggoLifecycleManager:on_cleanup(): %s", current_lifecycle_state_.c_str());
         setDefaultVelAccScaler_(DEFAULT_VEL_SCALE, DEFAULT_ACC_SCALE);
 
-        for (std::size_t legIdx = 0; legIdx < legN; legIdx++) {
+        for (std::size_t legIdx = 0; legIdx < legN_; legIdx++) {
             leg_interface_[legIdx].reset();
         }
         all_legs_interface_.reset();
@@ -196,7 +201,7 @@ public:
             walking_thread_.join();
         }
         
-        for (std::size_t legIdx = 0; legIdx < legN; legIdx++) {
+        for (std::size_t legIdx = 0; legIdx < legN_; legIdx++) {
             leg_interface_[legIdx]->stop();
         }
         all_legs_interface_->stop();
@@ -218,7 +223,7 @@ private:
     void legJointCallback_(const ros_array::SharedPtr msg) {
         RCLCPP_INFO(get_logger(), "CubicDoggoLifecycleManager:legJointCallback(): command received");
         setDefaultVelAccScaler_(DEFAULT_VEL_SCALE, DEFAULT_ACC_SCALE);
-        if (msg->data.size() != (1+jointNperLeg)) {
+        if (msg->data.size() != (1+jointNperLeg_)) {
             RCLCPP_WARN(get_logger(), "CubicDoggoLifecycleManager:legJointCallback(): message length mismatch");
             return;
         }
@@ -230,9 +235,9 @@ private:
         legPoseTarget_(msg->leg_index, msg->x, msg->y, msg->z);
     }
     void legFeetCallback_(const custom_feet_array::SharedPtr msg) {
-        if ((msg->x != target_x_stride_) || ((msg->y != target_y_stride_))) {
+        if ((msg->x != target_x_stride_) || ((msg->y != target_y_stride_)) || ((msg->z != target_z_turn_))) {
             RCLCPP_INFO(get_logger(), "CubicDoggoLifecycleManager:legFeetCallback(): command received, "
-                                      "(x, y) = (%lf, %lf)", msg->x, msg->y);
+                                      "(x, y, z) = (%lf, %lf, %lf)", msg->x, msg->y, msg->z);
             if (msg->x < -1.0) {
                 target_x_stride_ = -1.0;
             } else if (1.0 < msg->x) {
@@ -240,12 +245,21 @@ private:
             } else {
                 target_x_stride_ = msg->x;
             }
+            /////
             if (msg->y < -0.5) {
                 target_y_stride_ = -0.5;
             } else if (1.0 < msg->y) {
                 target_y_stride_ = 1.0;
             } else {
                 target_y_stride_ = msg->y;
+            }
+            /////
+            if (msg->z < -0.5) { 
+                target_z_turn_ = -0.5;
+            } else if (1.0 < msg->z) {
+                target_z_turn_ = 1.0;
+            } else {
+                target_z_turn_ = msg->z;
             }
         }
     }
@@ -302,16 +316,17 @@ private:
                     legIdx, endEffector_x_[legIdx], endEffector_y_[legIdx], endEffector_z_[legIdx]);    
     }
     //////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-    std::vector<moveit::core::RobotStatePtr> sineWalkGait_(int waypoint_count, double swing_fraction, 
-                                                           double lift, double x_stride, double y_stride, 
-                                                           double x_shift=0.0, double y_shift=0.0)
+    std::vector<moveit::core::RobotStatePtr> sineWalkGait_(
+        int waypoint_count, double swing_fraction, double lift, const std::array<double, legN_> &lift_ratios,
+        double x_stride,    double y_stride,    double z_turn, 
+        double x_shift=0.0, double y_shift=0.0, double z_turn_shift=0.0)
     // Note: full cycle makes 2 x stride
     {
         std::vector<moveit::core::RobotStatePtr> gait_waypoints;
         for (int wp = 0; wp < waypoint_count; wp++) {
             double gait_phase = static_cast<double>(wp)/static_cast<double>(waypoint_count);
             moveit::core::RobotStatePtr walk_state = std::make_shared<moveit::core::RobotState>(*last_walk_state_);
-            for (std::size_t legIdx = 0; legIdx < legN; legIdx++) {
+            for (std::size_t legIdx = 0; legIdx < legN_; legIdx++) {
                 double target_x = home_x_[legIdx];
                 double target_y = home_y_[legIdx];
                 double target_z = home_z_[legIdx];
@@ -332,35 +347,32 @@ private:
                     local_phase -= 1.0;
                 }
 
-                double lift_ratio = 1.0;
-                if (x_stride < -0.001) {
-                    lift_ratio = lift_ratios_L_[legIdx];
-                } else if (x_stride > 0.001) {    
-                    lift_ratio = lift_ratios_R_[legIdx];
-                }
-
-                double x_offset = 0.0, y_offset = 0.0, z_offset = 0.0;
+                double x_offset = 0.0, y_offset = 0.0, z_turn_offset = 0.0, z_offset = 0.0;
                 if (local_phase < swing_fraction) {
                     double swing_progress = local_phase/swing_fraction; 
-                    z_offset = lift_ratio*lift*std::sin(swing_progress*M_PI);
+                    z_offset = lift_ratios[legIdx]*lift*std::sin(swing_progress*M_PI);
                     if (swing_fraction >= 0.5) {
-                        x_offset = -x_stride + 2.0*x_stride*swing_progress;
-                        y_offset = -y_stride + 2.0*y_stride*swing_progress;
+                        x_offset      = -x_stride + 2.0*x_stride*swing_progress;
+                        y_offset      = -y_stride + 2.0*y_stride*swing_progress;
+                        z_turn_offset = -z_turn   + 2.0*z_turn  *swing_progress;
                     } else {
-                        x_offset = -x_stride*std::cos(swing_progress*M_PI);
-                        y_offset = -y_stride*std::cos(swing_progress*M_PI);
+                        x_offset      = -x_stride*std::cos(swing_progress*M_PI);
+                        y_offset      = -y_stride*std::cos(swing_progress*M_PI);
+                        z_turn_offset = -z_turn  *std::cos(swing_progress*M_PI); 
                     }
                 } else {
                     double stance_progress = (local_phase - swing_fraction)/(1.0 - swing_fraction);
                     z_offset = 0.0; 
-                    x_offset = x_stride - 2.0*x_stride*stance_progress;
-                    y_offset = y_stride - 2.0*y_stride*stance_progress;
+                    x_offset      = x_stride - 2.0*x_stride*stance_progress;
+                    y_offset      = y_stride - 2.0*y_stride*stance_progress;
+                    z_turn_offset = z_turn   - 2.0*z_turn*stance_progress;
                 }
                 if (is_group_backLeg == true) {
-                    target_x -= (x_offset + x_shift);
+                    target_x -= (z_turn_offset + z_turn_shift);
                 } else {
-                    target_x += (x_offset + x_shift);
+                    target_x += (z_turn_offset + z_turn_shift);
                 }
+                target_x += (x_offset + x_shift);
                 target_y += (y_offset + y_shift);
                 target_z -= z_offset;
 
@@ -389,7 +401,7 @@ private:
     //////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     void handleGetState_(const std::shared_ptr<std_srvs::srv::Trigger::Request> /*request*/,
                          std::shared_ptr<std_srvs::srv::Trigger::Response> response) {
-        for (std::size_t legIdx = 0; legIdx < legN; ++legIdx) {
+        for (std::size_t legIdx = 0; legIdx < legN_; ++legIdx) {
             loadCurrentRobotState_(legIdx);
             response->message = "CubicDoggoLifecycleManager:handleGetState_(): current end effector (x, y, z) = ("
                                +std::to_string(endEffector_x_[legIdx]) + ", "
@@ -414,10 +426,12 @@ private:
         double waypoint_dt    = waypoint_dt_y;
         double IK_bufferTime  = 0.01;     // time at end of cycle buffer for IK calc, default 0.10
         double swing_fraction = 0.40;     // creep < 0.25 < stable trot < 0.5 < trot
-        double lift = 0.02, x_stride_max = 0.02, y_stride_max = 0.025, x_shift = 0.0, y_shift = 0.0;
-        lift_ratios_L_ = {1.0, 1.0, 1.0, 1.0};
-        lift_ratios_R_ = {1.0, 1.0, 1.0, 1.0};
-        double x_stride = 0.0, y_stride = 0.0;
+        double lift = 0.02;
+        double x_stride_max = 0.01,  x_shift = 0.0;
+        double y_stride_max = 0.025, y_shift = 0.0;
+        double z_turn_max   = 0.015,  z_turn_shift = 0.0;
+        std::array<double, legN_> lift_ratios = {1.0, 1.0, 0.5, 0.5};
+        double x_stride = 0.0, y_stride = 0.0, z_turn=0.0;
 
         all_legs_robot_model_ = all_legs_interface_->getRobotModel();
         auto joint_model_group = all_legs_robot_model_->getJointModelGroup(all_legs_planning_group_);
@@ -425,7 +439,7 @@ private:
     
         while (keep_running_thread_ && rclcpp::ok()) {
             if (is_walking_ == false) {
-                x_stride = 0.0, y_stride = 0.0;
+                x_stride = 0.0, y_stride = 0.0, z_turn=0.0;
                 walking_initialized_ = false;
                 std::this_thread::sleep_for(std::chrono::milliseconds(100));
                 continue;
@@ -434,7 +448,7 @@ private:
                 setDefaultVelAccScaler_(maxVelScale, maxAccScale);
                 loadCurrentRobotState_();
                 last_walk_state_ = std::make_shared<moveit::core::RobotState>(*all_legs_current_robot_state_);
-                for (std::size_t legIdx = 0; legIdx < legN; legIdx++) {
+                for (std::size_t legIdx = 0; legIdx < legN_; legIdx++) {
                     home_x_[legIdx] = endEffector_x_[legIdx];
                     home_y_[legIdx] = endEffector_y_[legIdx];
                     home_z_[legIdx] = endEffector_z_[legIdx];
@@ -444,13 +458,15 @@ private:
             
             x_stride = target_x_stride_*x_stride_max;
             y_stride = target_y_stride_*y_stride_max;
-            if (std::abs(target_x_stride_) < 0.5) {
+            z_turn   = target_z_turn_  *z_turn_max;
+            if ((std::abs(target_x_stride_) < 0.5) && (std::abs(target_z_turn_) < 0.5)) {
                 waypoint_dt = waypoint_dt_y;
             } else {
                 waypoint_dt = waypoint_dt_x;
             }
             std::vector<moveit::core::RobotStatePtr> gait_waypoints = sineWalkGait_(
-                waypoint_N, swing_fraction, lift, x_stride, y_stride, x_shift, y_shift);
+                waypoint_N, swing_fraction, lift, lift_ratios,
+                x_stride, y_stride, z_turn, x_shift, y_shift, z_turn_shift);
             if (gait_waypoints.empty()) {
                 RCLCPP_WARN(get_logger(), "CubicDoggoLifecycleManager:walkingLoop_(): "
                                           "gait IK failed; skipping this cycle");
@@ -487,7 +503,7 @@ private:
     }
     //////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     void setDefaultVelAccScaler_(double velScale, double accScale) {
-        for (std::size_t legIdx = 0; legIdx < legN; legIdx++) {
+        for (std::size_t legIdx = 0; legIdx < legN_; legIdx++) {
             leg_interface_[legIdx]->setMaxVelocityScalingFactor(velScale);
             leg_interface_[legIdx]->setMaxAccelerationScalingFactor(accScale);
         }
@@ -534,7 +550,7 @@ private:
             all_legs_current_robot_state_->getJointModelGroup(all_legs_planning_group_);
         all_legs_current_robot_state_->copyJointGroupPositions(joint_model_group, all_legs_jointVals_);
         all_legs_interface_->setStartStateToCurrentState();
-        for (std::size_t legIdx = 0; legIdx < legN; legIdx++) {
+        for (std::size_t legIdx = 0; legIdx < legN_; legIdx++) {
             endEffector_pose_[legIdx] = leg_interface_[legIdx]->getCurrentPose(endEffector_link_[legIdx]);
             endEffector_x_[legIdx] = endEffector_pose_[legIdx].pose.position.x;
             endEffector_y_[legIdx] = endEffector_pose_[legIdx].pose.position.y;
@@ -547,17 +563,13 @@ private:
     std::atomic<bool> success_{false};
     std::string current_lifecycle_state_ = "state_uninitialized";
 
-    static constexpr std::size_t legN = 4;
-    static constexpr std::size_t jointNperLeg = 3;
-    std::array<std::string, legN> planning_group_  {"leg_FL",        "leg_FR",       "leg_BL",       "leg_BR"};
-    std::array<std::string, legN> endEffector_link_{"calfSphere_FL", "calfSphere_FR","calfSphere_BL","calfSphere_BR"};
-    std::array<std::shared_ptr<MoveGroupInterface>, legN> leg_interface_;
-    std::array<moveit::core::RobotStatePtr,         legN> current_robot_state_;
-    std::array<geometry_msgs::msg::PoseStamped,     legN> endEffector_pose_;
-    std::array<MoveGroupInterface::Plan,            legN> move_plan_;
-    std::array<double, legN> endEffector_x_{};
-    std::array<double, legN> endEffector_y_{};
-    std::array<double, legN> endEffector_z_{};
+    std::array<std::shared_ptr<MoveGroupInterface>, legN_> leg_interface_;
+    std::array<moveit::core::RobotStatePtr,         legN_> current_robot_state_;
+    std::array<geometry_msgs::msg::PoseStamped,     legN_> endEffector_pose_;
+    std::array<MoveGroupInterface::Plan,            legN_> move_plan_;
+    std::array<double, legN_> endEffector_x_{};
+    std::array<double, legN_> endEffector_y_{};
+    std::array<double, legN_> endEffector_z_{};
     std::string                           all_legs_planning_group_ = "all_legs";
     std::vector<std::string>              all_legs_endEffector_links_;
     std::shared_ptr<MoveGroupInterface>   all_legs_interface_;
@@ -581,15 +593,13 @@ private:
     std::atomic<bool> walking_initialized_{false};
     std::atomic<bool> keep_running_thread_{false};
     std::thread walking_thread_;
-    std::array<double, legN> home_x_, home_y_, home_z_;
+    std::array<double, legN_> home_x_, home_y_, home_z_;
     std::atomic<double> target_x_stride_{0.0};
     std::atomic<double> target_y_stride_{0.0};
+    std::atomic<double> target_z_turn_{0.0};
     moveit::core::RobotModelConstPtr                                    all_legs_robot_model_;
     rclcpp::Publisher<trajectory_msgs::msg::JointTrajectory>::SharedPtr joint_publisher_;
     rclcpp_action::Client<ExecuteTrajectory>::SharedPtr                 exec_action_client_;
-
-    std::array<double, legN> lift_ratios_L_{1.0, 1.0, 1.0, 1.0};
-    std::array<double, legN> lift_ratios_R_{1.0, 1.0, 1.0, 1.0};
 };
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 int main(int argc, char **argv) {
