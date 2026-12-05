@@ -566,5 +566,6 @@ To run the full robot, power on the driver boards and do:
 - SO-101 arm software package follows LeRobot [GitHub](https://github.com/huggingface/lerobot) under [Apache-2.0 license](https://github.com/huggingface/lerobot/blob/main/LICENSE)
 - SO-101 ROS2 Jazzy control forked from adoodevv [GitHub](https://github.com/adoodevv/so101_ros2) under [BSD-3-Clause license](https://github.com/adoodevv/so101_ros2/blob/main/LICENSE)
 - Libraries and some examples borrowed from Waveshare: https://www.waveshare.com/wiki/Bus_Servo_Adapter_(A). The license is not specified. For reference only
+- 8-bit AI-generated music by Brutaldesign from [Pixabay](https://pixabay.com/users/brutaldesign-52522998). Used under the [Pixabay License](https://pixabay.com/service/license-summary/)
 
 
