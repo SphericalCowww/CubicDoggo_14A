@@ -262,6 +262,7 @@ On the leader device, remember to connect the device to a monitor, a keyboard, a
     sudo iw dev wlan0 info
     sudo iw reg set DE		           # set to local region
     iw reg get                     # see country, DE in this case
+    journalctl -u NetworkManager -n 50  # check connection
     # sudo nmcli connection up wifi_XXX                # connecting to WiFi if needed
     # sudo nmcli connection up cubicgoogboi-server					# connecting back to AP
 
