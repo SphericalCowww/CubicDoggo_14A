@@ -208,7 +208,7 @@ Check if the domain is properly set; do either of the following while running th
     sudo cat /proc/$(pgrep -f '/joy/joy_node' | head -n 1)/environ | tr '\0' '\n' | grep -E 'ROS_DOMAIN_ID|ROS_AUTOMATIC_DISCOVERY_RANGE'
     sudo cat /proc/$(pgrep -f '/so101_hardware/so101_leader' | head -n 1)/environ | tr '\0' '\n' | grep -E 'ROS_DOMAIN_ID|ROS_AUTOMATIC_DISCOVERY_RANGE'
 
-#### Remote control setup via data roaming hotspot from a smartphone
+#### Remote control setup via data roaming hotspot from a smartphone (easiest)
 
 This is for a terminal-only Raspberry Pi Ubuntu installation to connect to the hotspot on a smartphone. Since it's network related, try not doing the following over ``ssh``,
 
@@ -235,6 +235,56 @@ This is for a terminal-only Raspberry Pi Ubuntu installation to connect to the h
     networkctl status wlan0
     sudo wpa_cli -i wlan0 list_networks
     sudo wpa_cli -i wlan0 select_network 1         # for switching
+
+#### Alternative to remote control: Access point (AP) from Raspberry Pi (best latency)
+
+On both devices,
+
+    sudo apt install network-manager iw
+    nmcli device status
+    nmcli connection show
+    nmcli device show wlan0
+    iw dev
+    iw dev wlan0 link
+    iw dev wlan0 info
+    
+On the leader device, remember to connect the device to a monitor, a keyboard, and/or a mouse,
+    
+    sudo nmcli device wifi hotspot ifname wlan0 con-name cubicgoogboi-server ssid cubicgoogboi-server
+    nmcli connection show
+    sudo nmcli connection edit cubicgoogboi-server
+    # set wifi-sec.psk ap_password_XXX
+    # quit
+    sudo nmcli connection modify cubicgoogboi-server 802-11-wireless.band bg 802-11-wireless.channel 1
+    sudo nmcli connection modify cubicgoogboi-server 802-11-wireless.band a 802-11-wireless.channel 36 # 5GHz
+    sudo nmcli connection down cubicgoogboi-server
+    sudo nmcli connection up cubicgoogboiC-server
+    sudo iw dev wlan0 info
+    sudo iw reg set DE		           # set to local region
+    iw reg get                     # see country, DE in this case
+    # sudo nmcli connection up wifi_XXX                # connecting to WiFi if needed
+    # sudo nmcli connection up cubicgoogboi-server					# connecting back to AP
+
+On the follower device, remember to connect the device to a monitor, a keyboard, and/or a mouse. The ``network-manager`` way,
+
+    nmcli device wifi rescan
+    nmcli device wifi list
+    sudo nmcli device wifi connect cubicgoogboi-server
+    nmcli connection show
+    nmcli device show wlan0
+
+Or the ``iw`` way,
+
+    sudo iw dev wlan0 scan | grep SSID\:
+    sudo iw dev wlan0 disconnect
+    sudo iw dev wlan0 connect cubicgoogboi-server
+    iw dev wlan0 link
+    iw dev wlan0 info
+
+Record the ip address to ssh in for both devices (remember to connect a laptop/desktop to AP)
+
+    ip addr show wlan0
+    hostname -I
 
 #### Alternative to remote control: Bluetooth setup (WARNING: HIGH LATENCY ISSUES)
 
