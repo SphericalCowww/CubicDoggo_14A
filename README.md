@@ -210,7 +210,7 @@ Check if the domain is properly set; do either of the following while running th
 
 #### Remote control setup via data roaming hotspot from a smartphone (easiest)
 
-This is for a terminal-only Raspberry Pi Ubuntu installation to connect to the hotspot on a smartphone. Since it's network related, try not doing the following over ``ssh``,
+This is for a terminal-only Raspberry Pi Ubuntu installation to connect to the hotspot on a smartphone. Since it's network-related, try not doing the following over ``ssh``,
 
     sudo wpa_cli -i wlan0 scan
     sleep 3
